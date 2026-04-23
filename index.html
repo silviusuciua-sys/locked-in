@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOCKED IN v8</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff;--bg2:#f5f5f5;--bg3:#eaeaea;
+  --border:#ddd;--bd:#888;
+  --text:#111;--dim:#555;--muted:#bbb;
+  --corp:#cc2200;--minte:#005faa;--create:#3d8800;--sistem:#6633cc;
+  --gold:#bb7700;--black:#111;--goggins:#e67e00;--green:#2d8a00;
+  --fs-base:17px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{font-size:var(--fs-base);}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
+
+/* HEADER */
+.header{padding:24px 40px 18px;border-bottom:2px solid var(--black);display:flex;align-items:flex-end;justify-content:space-between;position:sticky;top:0;background:var(--bg);z-index:200;gap:12px;}
+.header h1{font-family:'Bebas Neue',sans-serif;font-size:58px;letter-spacing:7px;line-height:1;}
+.header .sub{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:3px;margin-top:4px;}
+.header-right{display:flex;align-items:center;gap:16px;flex-shrink:0;}
+.xp-block{text-align:right;}
+.xp-block .num{font-family:'Bebas Neue',sans-serif;font-size:46px;color:var(--gold);line-height:1;}
+.xp-block .lbl{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:2px;}
+.level-pill{border:2px solid var(--black);padding:8px 16px;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;letter-spacing:2px;white-space:nowrap;cursor:pointer;transition:all .2s;}
+.level-pill:hover{background:var(--black);color:#fff;}
+.btn-export{border:1px solid var(--bd);padding:8px 14px;font-family:'Space Mono',monospace;font-size:11px;color:var(--dim);background:none;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.btn-export:hover{border-color:var(--black);color:var(--black);}
+.btn-import{border:1px solid var(--green);padding:8px 14px;font-family:'Space Mono',monospace;font-size:11px;color:var(--green);background:none;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.btn-import:hover{background:var(--green);color:#fff;}
+#csvFileInput{display:none;}
+
+/* NAV TABS */
+.nav-tabs{display:flex;border-bottom:2px solid var(--black);padding:0 40px;}
+.nav-tab{padding:14px 24px;font-family:'Space Mono',monospace;font-size:11px;letter-spacing:2px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--dim);transition:all .2s;}
+.nav-tab:hover{color:var(--black);}
+.nav-tab.active{color:var(--black);border-bottom-color:var(--black);font-weight:700;}
+
+/* STREAK */
+.streak-banner{padding:12px 40px;background:var(--black);display:flex;align-items:center;justify-content:space-between;}
+.streak-banner.goggins-day{background:var(--goggins);}
+.streak-fire{font-family:'Bebas Neue',sans-serif;font-size:30px;color:#fff;letter-spacing:3px;display:flex;align-items:center;gap:12px;}
+.streak-fire span{color:var(--goggins);}
+.streak-banner.goggins-day .streak-fire span{color:#fff;}
+.streak-sub{font-family:'Space Mono',monospace;font-size:10px;color:rgba(255,255,255,.5);letter-spacing:2px;}
+
+/* PROFILE BARS */
+.profile-section{padding:18px 40px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);gap:22px;}
+.pb{display:flex;flex-direction:column;gap:7px;}
+.pb-head{display:flex;justify-content:space-between;}
+.pb-name{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:2px;font-weight:700;}
+.pb-pct{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;}
+.pb-track{height:5px;background:var(--border);}
+.pb-fill{height:100%;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.pb.corp .pb-name,.pb.corp .pb-pct{color:var(--corp);}
+.pb.corp .pb-fill{background:var(--corp);}
+.pb.minte .pb-name,.pb.minte .pb-pct{color:var(--minte);}
+.pb.minte .pb-fill{background:var(--minte);}
+.pb.create .pb-name,.pb.create .pb-pct{color:var(--create);}
+.pb.create .pb-fill{background:var(--create);}
+.pb.sistem .pb-name,.pb.sistem .pb-pct{color:var(--sistem);}
+.pb.sistem .pb-fill{background:var(--sistem);}
+
+/* CALENDAR */
+.cal-section{padding:0 40px;border-bottom:1px solid var(--border);display:flex;align-items:center;}
+.cal-nav{background:none;border:none;cursor:pointer;padding:16px 12px;font-size:22px;color:var(--dim);transition:color .2s;}
+.cal-nav:hover{color:var(--black);}
+.cal-month{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;padding:0 12px;white-space:nowrap;flex-shrink:0;}
+.cal-days{display:flex;gap:3px;padding:12px 0;flex:1;overflow-x:auto;scroll-behavior:smooth;}
+.cal-days::-webkit-scrollbar{height:3px;}
+.cal-days::-webkit-scrollbar-thumb{background:var(--border);}
+.cal-day{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;cursor:pointer;min-width:44px;border:1px solid transparent;transition:all .15s;flex-shrink:0;-webkit-tap-highlight-color:transparent;}
+.cal-day:hover,.cal-day:active{border-color:var(--bd);background:var(--bg2);}
+.cal-day.selected{border-color:var(--black);background:var(--black);color:white;}
+.cal-day.goggins-cal{border-color:var(--goggins);}
+.cal-day.goggins-cal.selected{background:var(--goggins);border-color:var(--goggins);}
+.cal-day-n{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;}
+.cal-day.selected .cal-day-n{color:rgba(255,255,255,.5);}
+.cal-day-d{font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;}
+.cal-day.selected .cal-day-d{color:#fff;}
+.cal-day.today-m .cal-day-d{text-decoration:underline;}
+.cal-dot{width:5px;height:5px;border-radius:50%;background:transparent;}
+.cal-day.has-data .cal-dot{background:var(--green);}
+.cal-day.selected .cal-dot{background:rgba(255,255,255,.4)!important;}
+.cal-day.goggins-cal .cal-dot{background:var(--goggins);}
+
+/* PAGE */
+.page{display:none;}
+.page.active{display:block;}
+
+/* MAIN - wider sidebar */
+.main{padding:28px 40px;display:grid;grid-template-columns:1fr 380px;gap:28px;}
+.day-lbl{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+.day-lbl span{color:var(--black);font-weight:700;}
+.categories{display:flex;flex-direction:column;gap:20px;}
+
+/* CATEGORY */
+.cat{border:1px solid var(--border);}
+.cat-head{padding:13px 18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);background:var(--bg2);}
+.cat-icon{font-size:16px;}
+.cat-title{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:3px;font-weight:700;flex:1;}
+.cat-xp{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);}
+.cat-xp span{color:var(--gold);font-weight:700;}
+
+/* TASK */
+.task{padding:12px 18px;display:flex;align-items:center;gap:13px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .12s;-webkit-tap-highlight-color:transparent;}
+.task:last-of-type{border-bottom:none;}
+.task:hover{background:var(--bg2);}
+.task.done{background:#f0fff0;}
+.chk{width:22px;height:22px;border:1.5px solid var(--bd);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;color:transparent;transition:all .15s;border-radius:3px;}
+.task.done .chk{background:var(--green);border-color:var(--green);color:#fff;}
+.t-info{flex:1;min-width:0;}
+.t-name{font-size:15px;font-weight:500;}
+.task.done .t-name{text-decoration:line-through;color:var(--muted);}
+.t-sub{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);margin-top:3px;}
+.dur-btns{display:flex;gap:4px;flex-shrink:0;}
+.db{padding:4px 8px;border:1px solid var(--bd);background:none;cursor:pointer;font-family:'Space Mono',monospace;font-size:9px;color:var(--dim);transition:all .15s;white-space:nowrap;-webkit-tap-highlight-color:transparent;}
+.db:hover,.db:active{border-color:var(--black);color:var(--black);}
+.db.active-n{background:var(--black);border-color:var(--black);color:#fff;}
+.db.active-g{background:var(--goggins);border-color:var(--goggins);color:#fff;font-weight:700;}
+.intens{display:flex;gap:4px;flex-shrink:0;}
+.ib{width:32px;height:22px;border:1px solid var(--bd);background:none;cursor:pointer;font-family:'Space Mono',monospace;font-size:9px;color:var(--dim);transition:all .15s;-webkit-tap-highlight-color:transparent;}
+.ib:hover{border-color:var(--black);color:var(--black);}
+.ib.active-n{background:var(--black);border-color:var(--black);color:#fff;}
+.ib.active-g{background:var(--goggins);border-color:var(--goggins);color:#fff;font-weight:700;}
+.t-xp{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);white-space:nowrap;min-width:52px;text-align:right;}
+.task.done .t-xp{color:var(--gold);font-weight:700;}
+
+/* SCROLL ROW */
+.scroll-row{padding:12px 18px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.scroll-row label{font-family:'Space Mono',monospace;font-size:11px;color:var(--dim);white-space:nowrap;}
+.scroll-btns{display:flex;gap:5px;flex-wrap:wrap;}
+.scroll-btn{border:1px solid var(--bd);padding:5px 10px;font-family:'Space Mono',monospace;font-size:9px;color:var(--dim);background:none;cursor:pointer;transition:all .2s;-webkit-tap-highlight-color:transparent;}
+.scroll-btn:hover{border-color:var(--corp);color:var(--corp);}
+.scroll-btn.active{background:var(--corp);border-color:var(--corp);color:#fff;}
+.scroll-btn.none-btn.active{background:var(--green);border-color:var(--green);color:#fff;}
+.scroll-info{font-family:'Space Mono',monospace;font-size:10px;color:var(--corp);width:100%;margin-top:4px;}
+
+/* SLEEP */
+.sleep-row{padding:12px 18px;display:flex;align-items:center;gap:14px;border-top:1px solid var(--border);}
+.sleep-row label{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--dim);flex:1;}
+.sleep-row input{width:56px;border:1px solid var(--bd);background:var(--bg);color:var(--text);padding:6px 8px;font-family:'Space Mono',monospace;font-size:14px;text-align:center;outline:none;}
+.sleep-row input:focus{border-color:var(--black);}
+.sleep-st{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;min-width:110px;text-align:right;}
+
+/* ADD TASK */
+.add-task{padding:12px 18px;display:flex;gap:7px;border-top:1px solid var(--border);}
+.add-task input{flex:1;border:1px solid var(--bd);background:var(--bg);color:var(--text);padding:7px 10px;font-family:'Inter',sans-serif;font-size:14px;outline:none;min-width:0;}
+.add-task input:focus{border-color:var(--black);}
+.add-task input::placeholder{color:var(--muted);}
+.add-task select{border:1px solid var(--bd);background:var(--bg);color:var(--dim);padding:7px 7px;font-family:'Space Mono',monospace;font-size:10px;outline:none;cursor:pointer;}
+.add-task button{border:1px solid var(--black);background:var(--black);color:#fff;padding:7px 14px;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:1px;cursor:pointer;white-space:nowrap;}
+
+/* SIDEBAR */
+.sidebar{display:flex;flex-direction:column;gap:18px;}
+.sc{border:1px solid var(--border);background:#fff;}
+.sc-head{padding:11px 16px;border-bottom:1px solid var(--border);font-family:'Space Mono',monospace;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--dim);background:var(--bg2);}
+
+/* SCORE */
+.score-block{padding:20px 16px;display:flex;align-items:center;gap:18px;}
+.score-ring{position:relative;width:80px;height:80px;flex-shrink:0;}
+.score-ring svg{transform:rotate(-90deg);}
+.r-bg{stroke:var(--border);}
+.r-fill{stroke:var(--black);stroke-dasharray:213;stroke-dashoffset:213;transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1);}
+.score-ctr{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Bebas Neue',sans-serif;font-size:22px;line-height:1;}
+.score-xp{font-family:'Bebas Neue',sans-serif;font-size:36px;color:var(--gold);line-height:1;}
+.score-lbl{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1px;margin-top:4px;}
+
+/* WEEKLY */
+.weekly-grid{padding:14px 16px;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;}
+.wdc{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.wdc-n{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);}
+.wdc-s{width:34px;height:34px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:8px;color:var(--muted);cursor:pointer;transition:all .15s;position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;}
+.wdc-s:hover{border-color:var(--black);}
+.wdc-s.has-data{color:var(--black);border-color:var(--bd);font-weight:700;}
+.wdc-s.is-today{border-color:var(--black);}
+.wdc-s.full{background:var(--black);color:#fff;border-color:var(--black);}
+.wdc-s.is-sel{outline:2px solid var(--black);outline-offset:1px;}
+.wdc-s.goggins-w{border-color:var(--goggins);color:var(--goggins);}
+.wdc-bar{position:absolute;bottom:0;left:0;right:0;height:4px;display:flex;}
+.wdc-bar-seg{height:100%;}
+
+/* ── ACHIEVEMENTS SIDEBAR ── */
+.ach-section{padding:10px;}
+.ach-cat-lbl{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--muted);padding:6px 4px 4px;text-transform:uppercase;}
+
+/* DAILY ACH CARDS */
+/* DAILY ACH CARDS */
+.ach-daily-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
+.ach-card-wrap{background:#ffffff;border:2px solid #dddddd;}
+.ach-card-wrap.unlocked{border-color:#bb7700;background:#fffbee;}
+.ach-card-wrap.goggins-unlocked{border-color:#e67e00;background:#fff5ee;}
+.ach-daily{display:flex;align-items:center;gap:12px;padding:13px 14px;}
+.ach-daily-icon{font-size:24px;flex-shrink:0;}
+.ach-card-wrap:not(.unlocked):not(.goggins-unlocked) .ach-daily-icon{filter:grayscale(1) opacity(0.4);}
+.ach-daily-info{flex:1;}
+.ach-daily-name{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;letter-spacing:1px;color:#aaaaaa;}
+.ach-card-wrap.unlocked .ach-daily-name{color:#bb7700;}
+.ach-card-wrap.goggins-unlocked .ach-daily-name{color:#e67e00;}
+.ach-daily-desc{font-size:11px;color:#cccccc;margin-top:3px;}
+.ach-card-wrap.unlocked .ach-daily-desc,.ach-card-wrap.goggins-unlocked .ach-daily-desc{color:#555555;}
+
+/* DIM PANEL */
+.dim-panel{border:1px solid var(--border);}
+.dim-panel-head{padding:11px 16px;border-bottom:1px solid var(--border);font-family:'Space Mono',monospace;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--dim);background:var(--bg2);display:flex;align-items:center;justify-content:space-between;}
+.dim-switch{display:flex;}
+.dsw-btn{border:1px solid var(--bd);padding:4px 10px;font-family:'Space Mono',monospace;font-size:9px;cursor:pointer;background:none;color:var(--dim);transition:all .2s;}
+.dsw-btn:first-child{border-right:none;}
+.dsw-btn.active{background:var(--black);border-color:var(--black);color:#fff;}
+.dim-bars{padding:16px;}
+.dim-bar-row{margin-bottom:16px;}
+.dim-bar-row:last-child{margin-bottom:0;}
+.dim-bar-lbl{display:flex;justify-content:space-between;margin-bottom:7px;}
+.dim-bar-name{font-family:'Space Mono',monospace;font-size:13px;letter-spacing:2px;font-weight:700;}
+.dim-bar-val{font-family:'Space Mono',monospace;font-size:13px;font-weight:700;}
+.dim-bar-track{height:12px;background:var(--border);}
+.dim-bar-fill{height:100%;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.dim-bar-row.corp .dim-bar-name,.dim-bar-row.corp .dim-bar-val{color:var(--corp);}
+.dim-bar-row.corp .dim-bar-fill{background:var(--corp);}
+.dim-bar-row.minte .dim-bar-name,.dim-bar-row.minte .dim-bar-val{color:var(--minte);}
+.dim-bar-row.minte .dim-bar-fill{background:var(--minte);}
+.dim-bar-row.create .dim-bar-name,.dim-bar-row.create .dim-bar-val{color:var(--create);}
+.dim-bar-row.create .dim-bar-fill{background:var(--create);}
+.dim-bar-row.sistem .dim-bar-name,.dim-bar-row.sistem .dim-bar-val{color:var(--sistem);}
+.dim-bar-row.sistem .dim-bar-fill{background:var(--sistem);}
+.dim-pie{padding:16px;display:flex;flex-direction:column;align-items:center;gap:16px;}
+.pie-wrap{position:relative;width:160px;height:160px;}
+.pie-legend{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;width:100%;}
+.pie-leg-item{display:flex;align-items:center;gap:7px;}
+.pie-leg-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+.pie-leg-name{font-family:'Space Mono',monospace;font-size:10px;color:var(--dim);}
+.pie-leg-val{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;margin-left:auto;}
+
+/* ── STATS PAGE ── */
+.stats-page{padding:28px 40px;}
+.stats-header{margin-bottom:26px;}
+.stats-header h2{font-family:'Bebas Neue',sans-serif;font-size:42px;letter-spacing:4px;}
+.stats-header p{font-family:'Space Mono',monospace;font-size:11px;color:var(--dim);letter-spacing:2px;margin-top:5px;}
+.period-tabs{display:flex;gap:5px;margin-bottom:26px;flex-wrap:wrap;}
+.ptab{border:1px solid var(--bd);padding:7px 16px;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;cursor:pointer;background:none;color:var(--dim);transition:all .2s;}
+.ptab:hover{border-color:var(--black);color:var(--black);}
+.ptab.active{background:var(--black);border-color:var(--black);color:#fff;}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:26px;}
+.stat-card{border:1px solid var(--border);padding:18px;}
+.stat-card-val{font-family:'Bebas Neue',sans-serif;font-size:42px;color:var(--black);line-height:1;}
+.stat-card-val.gold{color:var(--gold);}
+.stat-card-val.green{color:var(--green);}
+.stat-card-val.goggins{color:var(--goggins);}
+.stat-card-lbl{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:5px;text-transform:uppercase;}
+.stat-card-sub{font-family:'Space Mono',monospace;font-size:9px;color:var(--dim);margin-top:7px;}
+.stats-section-title{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;margin-bottom:14px;padding-bottom:9px;border-bottom:1px solid var(--border);}
+.stats-dim-bars{margin-bottom:26px;}
+.stats-dim-row{margin-bottom:14px;}
+.stats-dim-lbl{display:flex;justify-content:space-between;margin-bottom:6px;}
+.stats-dim-name{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;letter-spacing:2px;}
+.stats-dim-pct{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;}
+.stats-dim-track{height:9px;background:var(--border);}
+.stats-dim-fill{height:100%;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.stats-dim-row.corp .stats-dim-name,.stats-dim-row.corp .stats-dim-pct{color:var(--corp);}
+.stats-dim-row.corp .stats-dim-fill{background:var(--corp);}
+.stats-dim-row.minte .stats-dim-name,.stats-dim-row.minte .stats-dim-pct{color:var(--minte);}
+.stats-dim-row.minte .stats-dim-fill{background:var(--minte);}
+.stats-dim-row.create .stats-dim-name,.stats-dim-row.create .stats-dim-pct{color:var(--create);}
+.stats-dim-row.create .stats-dim-fill{background:var(--create);}
+.stats-dim-row.sistem .stats-dim-name,.stats-dim-row.sistem .stats-dim-pct{color:var(--sistem);}
+.stats-dim-row.sistem .stats-dim-fill{background:var(--sistem);}
+.stats-bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.stats-list-card{border:1px solid var(--border);padding:18px;}
+.stats-list-title{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--dim);margin-bottom:12px;text-transform:uppercase;}
+.stats-list-item{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:14px;}
+.stats-list-item:last-child{border-bottom:none;}
+.stats-list-item .item-val{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;color:var(--gold);}
+
+/* ── ACHIEVEMENTS PAGE ── */
+.ach-page{padding:28px 40px;}
+.ach-page-header{margin-bottom:26px;}
+.ach-page-header h2{font-family:'Bebas Neue',sans-serif;font-size:42px;letter-spacing:4px;}
+.ach-page-header p{font-family:'Space Mono',monospace;font-size:11px;color:var(--dim);letter-spacing:2px;margin-top:5px;}
+.ach-page-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;}
+.ach-page-section-title{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:3px;color:var(--dim);margin-bottom:14px;padding-bottom:9px;border-bottom:1px solid var(--border);text-transform:uppercase;}
+.ach-page-list{display:flex;flex-direction:column;gap:7px;}
+
+/* FULL ACH CARDS — large */
+.ach-full{display:flex;align-items:center;gap:14px;padding:14px 16px;border:2px solid var(--border);opacity:.3;transition:all .3s;}
+.ach-full.unlocked{opacity:1;border-color:var(--gold);background:#fffbee;}
+.ach-full.goggins-ach.unlocked{border-color:var(--goggins);background:#fff5ee;}
+.ach-full.daily-ach.unlocked{border-color:var(--green);background:#f0fff0;}
+.ach-full-icon{font-size:28px;flex-shrink:0;}
+.ach-full-info{flex:1;}
+.ach-full-name{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--dim);}
+.ach-full.unlocked .ach-full-name{color:var(--gold);}
+.ach-full.goggins-ach.unlocked .ach-full-name{color:var(--goggins);}
+.ach-full.daily-ach.unlocked .ach-full-name{color:var(--green);}
+.ach-full-desc{font-size:12px;color:var(--muted);margin-top:4px;}
+.ach-full-count{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--muted);flex-shrink:0;}
+.ach-full.unlocked .ach-full-count{color:var(--gold);}
+.ach-progress{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);margin-top:5px;}
+.ach-progress-bar{height:4px;background:var(--border);margin-top:4px;}
+.ach-progress-fill{height:100%;background:var(--gold);transition:width .6s;}
+
+/* ── ACHIEVEMENT POPUP — LARGE & GOLD ── */
+.ach-popup-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1999;opacity:0;transition:opacity .4s;pointer-events:none;}
+.ach-popup-overlay.show{opacity:1;pointer-events:auto;}
+.ach-popup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.85);opacity:0;background:#fff;border:4px solid var(--gold);padding:48px 56px;text-align:center;z-index:2000;transition:all .4s cubic-bezier(.34,1.56,.64,1);pointer-events:none;width:min(480px,90vw);}
+.ach-popup.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto;}
+.ach-popup.daily-popup{border-color:var(--green);}
+.ach-popup.goggins-popup{border-color:var(--goggins);}
+.ach-popup-icon{font-size:72px;margin-bottom:16px;line-height:1;}
+.ach-popup-badge{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:4px;color:var(--muted);text-transform:uppercase;margin-bottom:8px;}
+.ach-popup-name{font-family:'Bebas Neue',sans-serif;font-size:44px;letter-spacing:4px;color:var(--gold);line-height:1;margin-bottom:8px;}
+.ach-popup.daily-popup .ach-popup-name{color:var(--green);}
+.ach-popup.goggins-popup .ach-popup-name{color:var(--goggins);}
+.ach-popup-desc{font-size:14px;color:var(--dim);margin-bottom:16px;}
+.ach-popup-count{font-family:'Bebas Neue',sans-serif;font-size:64px;color:var(--gold);line-height:1;margin-bottom:8px;}
+.ach-popup.daily-popup .ach-popup-count{color:var(--green);}
+.ach-popup-close{margin-top:20px;border:2px solid var(--black);padding:10px 28px;font-family:'Space Mono',monospace;font-size:11px;letter-spacing:2px;cursor:pointer;background:none;transition:all .2s;}
+.ach-popup-close:hover{background:var(--black);color:#fff;}
+
+/* LEVELS MODAL */
+.levels-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:3000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;}
+.levels-modal.show{opacity:1;pointer-events:auto;}
+.levels-box{background:#fff;border:3px solid var(--black);padding:40px 48px;width:min(460px,90vw);transform:scale(.9);transition:transform .3s cubic-bezier(.34,1.56,.64,1);}
+.levels-modal.show .levels-box{transform:scale(1);}
+.levels-box h2{font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:4px;margin-bottom:6px;}
+.levels-box .sub{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:2px;margin-bottom:24px;}
+.level-row{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);}
+.level-row:last-child{border-bottom:none;}
+.level-row.current{background:var(--bg2);margin:0 -16px;padding:12px 16px;border-bottom:1px solid var(--border);}
+.level-row .lr-icon{font-size:22px;flex-shrink:0;width:32px;text-align:center;}
+.level-row .lr-name{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;flex:1;}
+.level-row.current .lr-name{color:var(--gold);}
+.level-row .lr-xp{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);}
+.level-row.current .lr-xp{color:var(--gold);font-weight:700;}
+.level-row .lr-badge{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:2px;background:var(--gold);color:#fff;padding:3px 7px;margin-left:8px;}
+.levels-xp-bar{margin:16px 0 4px;height:8px;background:var(--border);}
+.levels-xp-fill{height:100%;background:var(--gold);transition:width .6s cubic-bezier(.4,0,.2,1);}
+.levels-xp-label{font-family:'Space Mono',monospace;font-size:9px;color:var(--dim);margin-bottom:20px;}
+.levels-close{border:2px solid var(--black);padding:9px 24px;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;cursor:pointer;background:none;margin-top:8px;transition:all .2s;width:100%;}
+.levels-close:hover{background:var(--black);color:#fff;}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;right:36px;background:var(--black);color:#fff;padding:14px 20px;font-family:'Space Mono',monospace;font-size:11px;letter-spacing:1px;transform:translateY(80px);opacity:0;transition:all .4s cubic-bezier(.4,0,.2,1);z-index:3000;max-width:320px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.goggins-toast{background:var(--goggins);font-size:20px;letter-spacing:4px;font-weight:700;padding:18px 28px;}
+
+/* RESPONSIVE */
+@media(max-width:1100px){.main{grid-template-columns:1fr 320px;}}
+@media(max-width:900px){
+  .header{padding:14px 18px 12px;}
+  .header h1{font-size:42px;}
+  .xp-block .num{font-size:34px;}
+  .level-pill{font-size:10px;padding:6px 12px;}
+  .btn-export{display:none;}
+  .nav-tabs{padding:0 18px;}
+  .streak-banner{padding:10px 18px;}
+  .profile-section{padding:14px 18px;grid-template-columns:repeat(2,1fr);}
+  .cal-section{padding:0 18px;}
+  .main{padding:18px;grid-template-columns:1fr;}
+  .sidebar{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .dim-panel{grid-column:1/-1;}
+  .stats-page,.ach-page{padding:18px;}
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+  .stats-bottom-grid{grid-template-columns:1fr;}
+  .ach-page-grid{grid-template-columns:1fr;}
+}
+@media(max-width:560px){
+  .sidebar{grid-template-columns:1fr;}
+  .task{flex-wrap:wrap;gap:8px;}
+  .dur-btns,.intens{margin-top:2px;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>LOCKED IN</h1>
+    <div class="sub">NO EXCUSES. NO DAYS OFF.</div>
+  </div>
+  <div class="header-right">
+    <button class="btn-export" onclick="exportCSV()">↓ CSV</button>
+    <input type="file" id="csvFileInput" accept=".csv" onchange="importCSV(this)">
+    <button class="btn-import" onclick="document.getElementById('csvFileInput').click()">↑ IMPORT</button>
+    <span id="syncStatus" style="font-family:'Space Mono',monospace;font-size:10px;color:#bbbbbb;letter-spacing:1px;min-width:70px;text-align:right;"></span>
+    <button class="btn-export" onclick="loadFromSheets()" title="Sync cu Google Sheets" style="border-color:#005faa;color:#005faa;">⟳ SYNC</button>
+    <div class="xp-block">
+      <div class="num" id="totalXP">0</div>
+      <div class="lbl">TOTAL XP</div>
+    </div>
+    <div class="level-pill" id="levelName" onclick="showLevelsModal()">ROOKIE</div>
+  </div>
+</div>
+
+<div class="nav-tabs">
+  <div class="nav-tab active" data-page="tracker" onclick="showPage(this,'tracker')">TRACKER</div>
+  <div class="nav-tab" data-page="stats" onclick="showPage(this,'stats')">STATS</div>
+  <div class="nav-tab" data-page="achievements" onclick="showPage(this,'achievements')">ACHIEVEMENTS</div>
+</div>
+
+<div class="streak-banner" id="streakBanner">
+  <div class="streak-fire">🔥 <span id="streakCount">0</span> DAYS LOCKED IN</div>
+  <div class="streak-sub" id="streakSub">ÎNCEPE AZI</div>
+</div>
+
+<div class="profile-section">
+  <div class="pb corp"><div class="pb-head"><span class="pb-name">CORP</span><span class="pb-pct" id="corpPct">0%</span></div><div class="pb-track"><div class="pb-fill" id="corpBar" style="width:0%"></div></div></div>
+  <div class="pb minte"><div class="pb-head"><span class="pb-name">MINTE</span><span class="pb-pct" id="mintePct">0%</span></div><div class="pb-track"><div class="pb-fill" id="minteBar" style="width:0%"></div></div></div>
+  <div class="pb create"><div class="pb-head"><span class="pb-name">CREATE</span><span class="pb-pct" id="createPct">0%</span></div><div class="pb-track"><div class="pb-fill" id="createBar" style="width:0%"></div></div></div>
+  <div class="pb sistem"><div class="pb-head"><span class="pb-name">SISTEM</span><span class="pb-pct" id="sistemPct">0%</span></div><div class="pb-track"><div class="pb-fill" id="sistemBar" style="width:0%"></div></div></div>
+</div>
+
+<div class="cal-section">
+  <button class="cal-nav" onclick="changeMonth(-1)">‹</button>
+  <div class="cal-month" id="calMonth">—</div>
+  <div class="cal-days" id="calDays"></div>
+  <button class="cal-nav" onclick="changeMonth(1)">›</button>
+</div>
+
+<!-- TRACKER PAGE -->
+<div class="page active" id="page-tracker">
+<div class="main">
+  <div class="categories">
+    <div class="day-lbl" id="dayLbl" style="display:flex;align-items:center;justify-content:space-between;">
+      <span>—</span>
+      <button onclick="resetDay()" style="border:1px solid var(--corp);padding:4px 10px;font-family:'Space Mono',monospace;font-size:9px;color:var(--corp);background:none;cursor:pointer;letter-spacing:1px;white-space:nowrap;">↺ RESET ZI</button>
+    </div>
+
+    <div class="cat">
+      <div class="cat-head"><span class="cat-icon">⚡</span><span class="cat-title" style="color:var(--corp)">SPORT</span><span class="cat-xp">+<span id="sportXP">0</span> XP</span></div>
+      <div class="task" onclick="toggleTask(this)" data-xp="20" data-dim="corp" data-id="run" data-sport="1">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">🏃 Alergare</div><div class="t-sub">Z2 — sub 140 bpm</div></div>
+        <div class="dur-btns"><button class="db" onclick="setDur(event,this,'<1h')">&lt;1h</button><button class="db" onclick="setDur(event,this,'1h+')">1h+</button><button class="db" onclick="setDur(event,this,'2h+')">2h+</button></div>
+        <div class="t-xp">+20 XP</div>
+      </div>
+      <div class="task" onclick="toggleTask(this)" data-xp="20" data-dim="corp" data-id="swim" data-sport="1">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">🏊 Înot</div><div class="t-sub">Minim 30 min</div></div>
+        <div class="dur-btns"><button class="db" onclick="setDur(event,this,'30m')">30'</button><button class="db" onclick="setDur(event,this,'1h+')">1h+</button><button class="db" onclick="setDur(event,this,'2h+')">2h+</button></div>
+        <div class="t-xp">+20 XP</div>
+      </div>
+      <div class="task" onclick="toggleTask(this)" data-xp="20" data-dim="corp" data-id="bike" data-sport="1">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">🚴 Ciclism</div><div class="t-sub">Z2 — ritm aerobic</div></div>
+        <div class="dur-btns"><button class="db" onclick="setDur(event,this,'<1h')">&lt;1h</button><button class="db" onclick="setDur(event,this,'1h+')">1h+</button><button class="db" onclick="setDur(event,this,'2h+')">2h+</button></div>
+        <div class="t-xp">+20 XP</div>
+      </div>
+      <div class="task" onclick="toggleTask(this)" data-xp="15" data-dim="corp" data-id="strength" data-sport="1">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">🏋️ Forță</div><div class="t-sub">Sală — funcțional / hipertrofie</div></div>
+        <div class="dur-btns"><button class="db" onclick="setDur(event,this,'<1h')">&lt;1h</button><button class="db" onclick="setDur(event,this,'1h+')">1h+</button><button class="db" onclick="setDur(event,this,'2h+')">2h+</button></div>
+        <div class="t-xp">+15 XP</div>
+      </div>
+      <div class="task" onclick="toggleTask(this)" data-xp="5" data-dim="corp" data-id="walk" data-sport="walk">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">🚶 Mers activ</div><div class="t-sub">Recuperare / mobilitate</div></div>
+        <div class="dur-btns"><button class="db" onclick="setDur(event,this,'<1h')">&lt;1h</button><button class="db" onclick="setDur(event,this,'1h+')">1h+</button><button class="db" onclick="setDur(event,this,'3h+')">3h+</button></div>
+        <div class="t-xp">+5 XP</div>
+      </div>
+    </div>
+
+    <div class="cat">
+      <div class="cat-head"><span class="cat-icon">🎬</span><span class="cat-title" style="color:var(--create)">PRODUCȚIE VIDEO</span><span class="cat-xp">+<span id="videoXP">0</span> XP</span></div>
+      <div class="task" onclick="toggleTask(this)" data-xp="25" data-dim="create" data-id="edit">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">✂️ Edit</div><div class="t-sub">Sesiune de montaj</div></div>
+        <div class="intens"><button class="ib" onclick="setI(event,this,1)">2h</button><button class="ib" onclick="setI(event,this,2)">4h+</button></div>
+        <div class="t-xp">+25 XP</div>
+      </div>
+      <div class="task" onclick="toggleTask(this)" data-xp="20" data-dim="create" data-id="film">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">🎥 Filmare</div><div class="t-sub">Producție video</div></div><div class="t-xp">+20 XP</div>
+      </div>
+      <div class="task" onclick="toggleTask(this)" data-xp="15" data-dim="create" data-id="script">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">📝 Script / Research</div><div class="t-sub">Scriere sau documentare</div></div><div class="t-xp">+15 XP</div>
+      </div>
+      <div class="task" onclick="toggleTask(this)" data-xp="10" data-dim="create" data-id="social">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">📱 Social Media Content</div><div class="t-sub">Clip dedicat pentru socials</div></div><div class="t-xp">+10 XP</div>
+      </div>
+    </div>
+
+    <div class="cat">
+      <div class="cat-head"><span class="cat-icon">🧠</span><span class="cat-title" style="color:var(--minte)">MINTE</span><span class="cat-xp">+<span id="minteXP">0</span> XP</span></div>
+      <div class="task" onclick="toggleTask(this)" data-xp="8" data-dim="minte" data-id="read-relax">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">🌙 Citit — Relaxare</div><div class="t-sub">Ficțiune / lectură de plăcere</div></div><div class="t-xp">+8 XP</div>
+      </div>
+      <div class="task" onclick="toggleTask(this)" data-xp="20" data-dim="minte" data-id="read-dev">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">🧠 Citit — Documentare</div><div class="t-sub">Non-ficțiune / research / development</div></div>
+        <div class="intens"><button class="ib" onclick="setI(event,this,1)">30'</button><button class="ib" onclick="setI(event,this,2)">2h+</button></div>
+        <div class="t-xp">+20 XP</div>
+      </div>
+      <div class="task" onclick="toggleTask(this)" data-xp="20" data-dim="minte" data-id="noscroll">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">🚫 Fără scroll în ore de lucru</div><div class="t-sub">Social media blocat în sesiunile deep work</div></div><div class="t-xp">+20 XP</div>
+      </div>
+      <div class="scroll-row">
+        <label>📱 SCROLL AZI:</label>
+        <div class="scroll-btns">
+          <button class="scroll-btn none-btn" id="scroll-none" onclick="setScroll('none')">ZERO ✓</button>
+          <button class="scroll-btn" id="scroll-little" onclick="setScroll('little')">PUȚIN</button>
+          <button class="scroll-btn" id="scroll-much" onclick="setScroll('much')">MULT</button>
+          <button class="scroll-btn" id="scroll-lost" onclick="setScroll('lost')">PIERDUT CONTROLUL</button>
+        </div>
+        <div class="scroll-info" id="scrollInfo"></div>
+      </div>
+      <div class="sleep-row">
+        <label>ORE SOMN</label>
+        <input type="number" id="sleepH" min="3" max="12" value="7" onchange="updateSleep()">
+        <div class="sleep-st" id="sleepSt">NORMAL</div>
+      </div>
+    </div>
+
+    <div class="cat">
+      <div class="cat-head"><span class="cat-icon">⚙️</span><span class="cat-title" style="color:var(--sistem)">SISTEM</span><span class="cat-xp">+<span id="sistemXP">0</span> XP</span></div>
+      <div class="task" onclick="toggleTask(this)" data-xp="10" data-dim="sistem" data-id="chores">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">🏠 Daily Chores</div><div class="t-sub">Casă / garsonieră / backup soție</div></div><div class="t-xp">+10 XP</div>
+      </div>
+      <div class="task" onclick="toggleTask(this)" data-xp="10" data-dim="sistem" data-id="freelance">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">💼 Job Freelance</div><div class="t-sub">Proiectul de venit</div></div><div class="t-xp">+10 XP</div>
+      </div>
+      <div class="task" onclick="toggleTask(this)" data-xp="15" data-dim="sistem" data-id="review">
+        <div class="chk">✓</div><div class="t-info"><div class="t-name">📊 Weekly Review</div><div class="t-sub">15 min — ce a mers, ce nu</div></div><div class="t-xp">+15 XP</div>
+      </div>
+    </div>
+
+    <div class="cat">
+      <div class="cat-head"><span class="cat-icon">➕</span><span class="cat-title">CUSTOM</span><span class="cat-xp">+<span id="customXP">0</span> XP</span></div>
+      <div id="customTasks"></div>
+      <div class="add-task">
+        <input type="text" id="customIn" placeholder="Task pentru ziua asta..." onkeydown="if(event.key==='Enter')addCustom()">
+        <select id="customDim"><option value="corp">CORP</option><option value="minte">MINTE</option><option value="create">CREATE</option><option value="sistem" selected>SISTEM</option></select>
+        <select id="customXpTier" title="XP Tier">
+          <option value="10">S +10</option>
+          <option value="20" selected>M +20</option>
+          <option value="30">L +30</option>
+          <option value="50">XL +50</option>
+        </select>
+        <button onclick="addCustom()">+ ADD</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sc">
+      <div class="sc-head">SCOR ZI</div>
+      <div class="score-block">
+        <div class="score-ring">
+          <svg width="80" height="80" viewBox="0 0 80 80">
+            <circle class="r-bg" cx="40" cy="40" r="34" fill="none" stroke-width="3"/>
+            <circle class="r-fill" id="scoreRing" cx="40" cy="40" r="34" fill="none" stroke-width="3"/>
+          </svg>
+          <div class="score-ctr" id="scoreCtr">0%</div>
+        </div>
+        <div><div class="score-xp" id="todayXP">0 XP</div><div class="score-lbl">AZI</div></div>
+      </div>
+    </div>
+
+    <div class="sc">
+      <div class="sc-head">SĂPTĂMÂNA</div>
+      <div class="weekly-grid" id="weeklyGrid"></div>
+    </div>
+
+    <div class="sc">
+      <div class="sc-head">ACHIEVEMENTS ZI</div>
+      <div class="ach-section">
+        <div class="ach-daily-list">
+          <div class="ach-card-wrap goggins-wrap" id="wrap-goggins"><div class="ach-daily" onclick="void(0)"><div class="ach-daily-icon">💀</div><div class="ach-daily-info"><div class="ach-daily-name" id="adn-goggins">GOGGINS DAY</div><div class="ach-daily-desc">2+ sporturi 1h+ în aceeași zi</div></div></div></div>
+          <div class="ach-card-wrap" id="wrap-triple"><div class="ach-daily"><div class="ach-daily-icon">🔱</div><div class="ach-daily-info"><div class="ach-daily-name" id="adn-triple">TRIPLE THREAT</div><div class="ach-daily-desc">Sport + Edit + Citit în aceeași zi</div></div></div></div>
+          <div class="ach-card-wrap" id="wrap-deepwork"><div class="ach-daily"><div class="ach-daily-icon">⚡</div><div class="ach-daily-info"><div class="ach-daily-name" id="adn-deepwork">DEEP WORK</div><div class="ach-daily-desc">Edit 4h+ într-o zi</div></div></div></div>
+          <div class="ach-card-wrap" id="wrap-noscroll"><div class="ach-daily"><div class="ach-daily-icon">🧠</div><div class="ach-daily-info"><div class="ach-daily-name" id="adn-noscroll">NO SCROLL DAY</div><div class="ach-daily-desc">Zero social media în ore de lucru</div></div></div></div>
+          <div class="ach-card-wrap" id="wrap-ironman"><div class="ach-daily"><div class="ach-daily-icon">🏆</div><div class="ach-daily-info"><div class="ach-daily-name" id="adn-ironman">IRON MAN</div><div class="ach-daily-desc">Toate categoriile bifate</div></div></div></div>
+          <div class="ach-card-wrap" id="wrap-balanced"><div class="ach-daily"><div class="ach-daily-icon">⚖️</div><div class="ach-daily-info"><div class="ach-daily-name" id="adn-balanced">BALANCED</div><div class="ach-daily-desc">Toate 4 dimensiuni peste 50%</div></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sc dim-panel">
+      <div class="dim-panel-head">
+        <span>DIMENSIUNI ZI</span>
+        <div class="dim-switch">
+          <button class="dsw-btn active" id="swBars" onclick="switchDimView('bars')">BARE</button>
+          <button class="dsw-btn" id="swPie" onclick="switchDimView('pie')">PIE</button>
+        </div>
+      </div>
+      <div class="dim-bars" id="dimBarsView">
+        <div class="dim-bar-row corp"><div class="dim-bar-lbl"><span class="dim-bar-name">CORP</span><span class="dim-bar-val" id="db-corp">0%</span></div><div class="dim-bar-track"><div class="dim-bar-fill" id="dbf-corp" style="width:0%"></div></div></div>
+        <div class="dim-bar-row minte"><div class="dim-bar-lbl"><span class="dim-bar-name">MINTE</span><span class="dim-bar-val" id="db-minte">0%</span></div><div class="dim-bar-track"><div class="dim-bar-fill" id="dbf-minte" style="width:0%"></div></div></div>
+        <div class="dim-bar-row create"><div class="dim-bar-lbl"><span class="dim-bar-name">CREATE</span><span class="dim-bar-val" id="db-create">0%</span></div><div class="dim-bar-track"><div class="dim-bar-fill" id="dbf-create" style="width:0%"></div></div></div>
+        <div class="dim-bar-row sistem"><div class="dim-bar-lbl"><span class="dim-bar-name">SISTEM</span><span class="dim-bar-val" id="db-sistem">0%</span></div><div class="dim-bar-track"><div class="dim-bar-fill" id="dbf-sistem" style="width:0%"></div></div></div>
+      </div>
+      <div class="dim-pie" id="dimPieView" style="display:none;">
+        <div class="pie-wrap"><canvas id="pieCanvas" width="160" height="160"></canvas></div>
+        <div class="pie-legend">
+          <div class="pie-leg-item"><div class="pie-leg-dot" style="background:var(--corp)"></div><span class="pie-leg-name">CORP</span><span class="pie-leg-val" id="pl-corp">0%</span></div>
+          <div class="pie-leg-item"><div class="pie-leg-dot" style="background:var(--minte)"></div><span class="pie-leg-name">MINTE</span><span class="pie-leg-val" id="pl-minte">0%</span></div>
+          <div class="pie-leg-item"><div class="pie-leg-dot" style="background:var(--create)"></div><span class="pie-leg-name">CREATE</span><span class="pie-leg-val" id="pl-create">0%</span></div>
+          <div class="pie-leg-item"><div class="pie-leg-dot" style="background:var(--sistem)"></div><span class="pie-leg-name">SISTEM</span><span class="pie-leg-val" id="pl-sistem">0%</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- STATS PAGE -->
+<div class="page" id="page-stats">
+<div class="stats-page">
+  <div class="stats-header"><h2>STATISTICS</h2><p>PERFORMANȚĂ ÎN TIMP</p></div>
+  <div class="period-tabs">
+    <button class="ptab" onclick="setPeriod(this,'day')">ZI</button>
+    <button class="ptab active" onclick="setPeriod(this,'week')">SĂPTĂMÂNĂ</button>
+    <button class="ptab" onclick="setPeriod(this,'month')">LUNĂ</button>
+    <button class="ptab" onclick="setPeriod(this,'3months')">3 LUNI</button>
+    <button class="ptab" onclick="setPeriod(this,'6months')">6 LUNI</button>
+    <button class="ptab" onclick="setPeriod(this,'year')">AN</button>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-card-val gold" id="st-xp">0</div><div class="stat-card-lbl">TOTAL XP</div><div class="stat-card-sub" id="st-xp-sub">—</div></div>
+    <div class="stat-card"><div class="stat-card-val green" id="st-days">0</div><div class="stat-card-lbl">ZILE ACTIVE</div><div class="stat-card-sub" id="st-days-sub">—</div></div>
+    <div class="stat-card"><div class="stat-card-val" id="st-streak">0</div><div class="stat-card-lbl">STREAK MAX</div><div class="stat-card-sub">zile consecutive</div></div>
+    <div class="stat-card"><div class="stat-card-val goggins" id="st-goggins">0</div><div class="stat-card-lbl">GOGGINS DAYS</div><div class="stat-card-sub">💀 STAY HARD</div></div>
+    <div class="stat-card"><div class="stat-card-val" id="st-sleep">0</div><div class="stat-card-lbl">SOMN MEDIU</div><div class="stat-card-sub">ore/noapte</div></div>
+    <div class="stat-card"><div class="stat-card-val" id="st-scroll">0</div><div class="stat-card-lbl">ZILE CLEAN SCROLL</div><div class="stat-card-sub" id="st-scroll-sub">—</div></div>
+  </div>
+  <div class="stats-dim-bars">
+    <div class="stats-section-title">DISTRIBUȚIE DIMENSIUNI</div>
+    <div class="stats-dim-row corp"><div class="stats-dim-lbl"><span class="stats-dim-name">CORP</span><span class="stats-dim-pct" id="sdb-corp">0%</span></div><div class="stats-dim-track"><div class="stats-dim-fill" id="sdf-corp" style="width:0%"></div></div></div>
+    <div class="stats-dim-row minte" style="margin-top:14px"><div class="stats-dim-lbl"><span class="stats-dim-name">MINTE</span><span class="stats-dim-pct" id="sdb-minte">0%</span></div><div class="stats-dim-track"><div class="stats-dim-fill" id="sdf-minte" style="width:0%"></div></div></div>
+    <div class="stats-dim-row create" style="margin-top:14px"><div class="stats-dim-lbl"><span class="stats-dim-name">CREATE</span><span class="stats-dim-pct" id="sdb-create">0%</span></div><div class="stats-dim-track"><div class="stats-dim-fill" id="sdf-create" style="width:0%"></div></div></div>
+    <div class="stats-dim-row sistem" style="margin-top:14px"><div class="stats-dim-lbl"><span class="stats-dim-name">SISTEM</span><span class="stats-dim-pct" id="sdb-sistem">0%</span></div><div class="stats-dim-track"><div class="stats-dim-fill" id="sdf-sistem" style="width:0%"></div></div></div>
+  </div>
+  <div class="stats-bottom-grid">
+    <div class="stats-list-card"><div class="stats-list-title">🏆 CELE MAI BIFATE</div><div id="topTasks"></div></div>
+    <div class="stats-list-card"><div class="stats-list-title">⚠️ CELE MAI OMISE</div><div id="bottomTasks"></div></div>
+  </div>
+</div>
+</div>
+
+<!-- ACHIEVEMENTS PAGE -->
+<div class="page" id="page-achievements">
+<div class="ach-page">
+  <div class="ach-page-header">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;">
+      <div><h2>ACHIEVEMENTS</h2><p id="achPageSub">0 / 0 DEBLOCATE</p></div>
+      <button onclick="resetGeneralAchs()" style="border:1px solid var(--corp);padding:6px 12px;font-family:'Space Mono',monospace;font-size:9px;color:var(--corp);background:none;cursor:pointer;white-space:nowrap;margin-bottom:4px;" title="Resetează achievements generale deblocate greșit">↺ RESET</button>
+    </div>
+  </div>
+  <div class="ach-page-grid">
+    <div><div class="ach-page-section-title">📅 ACHIEVEMENTS ZI</div><div class="ach-page-list" id="achPageDaily"></div></div>
+    <div><div class="ach-page-section-title">🏆 ACHIEVEMENTS GENERALE</div><div class="ach-page-list" id="achPageGeneral"></div></div>
+  </div>
+</div>
+</div>
+
+<!-- LEVELS MODAL -->
+<div class="levels-modal" id="levelsModal" onclick="if(event.target===this)closeLevelsModal()">
+  <div class="levels-box">
+    <h2>NIVELURI</h2>
+    <div class="sub">XP TOTAL ACUMULAT</div>
+    <div id="levelsXpBar"><div class="levels-xp-bar"><div class="levels-xp-fill" id="levelsXpFill" style="width:0%"></div></div><div class="levels-xp-label" id="levelsXpLabel">—</div></div>
+    <div id="levelsList"></div>
+    <button class="levels-close" onclick="closeLevelsModal()">ÎNCHIDE</button>
+  </div>
+</div>
+
+<!-- POPUP -->
+<div class="ach-popup-overlay" id="achOverlay" onclick="closeAchPopup()"></div>
+<div class="ach-popup" id="achPopup">
+  <div class="ach-popup-icon" id="achPopupIcon">🏆</div>
+  <div class="ach-popup-badge" id="achPopupBadge">ACHIEVEMENT DEBLOCAT</div>
+  <div class="ach-popup-name" id="achPopupName">—</div>
+  <div class="ach-popup-desc" id="achPopupDesc">—</div>
+  <div class="ach-popup-count" id="achPopupCount"></div>
+  <button class="ach-popup-close" onclick="closeAchPopup()">CONTINUĂ →</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SK='lockedin_v6';
+const STATIC=['run','swim','bike','strength','walk','edit','film','script','social','read-relax','read-dev','noscroll','chores','freelance','review'];
+const DIM_MAX={corp:100,minte:80,create:80,sistem:45};
+const LEVELS=[{min:0,n:'ROOKIE'},{min:200,n:'CONSISTENT'},{min:500,n:'FOCUSED'},{min:1000,n:'ELITE'},{min:2000,n:'UNSTOPPABLE'}];
+const DN_SHORT=['Du','Lu','Ma','Mi','Jo','Vi','Sâ'];
+const DN_FULL=['Duminică','Luni','Marți','Miercuri','Joi','Vineri','Sâmbătă'];
+const MN=['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
+const DIM_COLORS={corp:'#cc2200',minte:'#005faa',create:'#3d8800',sistem:'#6633cc'};
+const SCROLL_DATA={none:{penalty:0,label:'',time:''},little:{penalty:-10,label:'Controlled damage',time:'~30 min irosite'},much:{penalty:-20,label:'You know better',time:'~1-2h irosite'},lost:{penalty:-40,label:'Stay hard. Tomorrow.',time:'~3h+ irosite'}};
+const TASK_NAMES={'run':'Alergare','swim':'Înot','bike':'Ciclism','strength':'Forță','walk':'Mers','edit':'Edit','film':'Filmare','script':'Script','social':'Social','read-relax':'Citit Relaxare','read-dev':'Citit Dev','noscroll':'No Scroll','chores':'Chores','freelance':'Freelance','review':'Review'};
+const GEN_ACHS=[
+  {id:'waterproof',icon:'🏊',name:'WATERPROOF',desc:'10 sesiuni înot',target:10,field:'swim'},
+  {id:'miles-ahead',icon:'🚴',name:'MILES AHEAD',desc:'20 sesiuni ciclism',target:20,field:'bike'},
+  {id:'pavement',icon:'🏃',name:'PAVEMENT EATER',desc:'15 sesiuni alergare',target:15,field:'run'},
+  {id:'ironwill',icon:'💪',name:'IRON WILL',desc:'30 sesiuni forță',target:30,field:'strength'},
+  {id:'content-machine',icon:'📹',name:'CONTENT MACHINE',desc:'20 zile cu producție video',target:20,field:'video_days'},
+  {id:'knowledge',icon:'📚',name:'KNOWLEDGE SEEKER',desc:'30 sesiuni citit documentare',target:30,field:'read-dev'},
+  {id:'detox',icon:'🚫',name:'DIGITAL DETOX',desc:'7 zile consecutive fără scroll penalizat',target:7,field:'detox_streak'},
+  {id:'no-zero',icon:'🌅',name:'NO ZERO DAYS',desc:'14 zile consecutive fără zi goală',target:14,field:'streak'},
+  {id:'clockwork',icon:'📅',name:'CLOCKWORK',desc:'4 săptămâni cu minim 5 zile active',target:4,field:'active_weeks'},
+  {id:'comeback',icon:'🔄',name:'COMEBACK',desc:'Reiei activitatea după 7+ zile pauză',target:1,field:'comeback'},
+  {id:'week7',icon:'🗓️',name:'7 DAY STREAK',desc:'7 zile consecutive active',target:7,field:'streak'},
+  {id:'week30',icon:'💎',name:'30 DAY STREAK',desc:'30 zile consecutive active',target:30,field:'streak'},
+  {id:'locked-week',icon:'🎯',name:'LOCKED IN WEEK',desc:'Toate taskurile 5 zile într-o săptămână',target:5,field:'perfect_week'},
+];
+
+let allData={};
+let viewDate=new Date();
+let calMonth=new Date();
+let dimView='bars';
+let currentPeriod='week';
+
+function dk(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function todayKey(){return dk(new Date());}
+
+// ── GOOGLE SHEETS SYNC ──
+// Paste your Apps Script Web App URL here after deployment:
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbyzDrBgD14C4suT_6cbXYz-yXy_DA4WQzUk8zi_EZ6Gk18QvBLqwrg_uPNKYAKXcWM/exec';
+const USE_SHEETS=SCRIPT_URL!=='YOUR_SCRIPT_URL_HERE';
+let _saveTimer=null;
+
+function load(){try{allData=JSON.parse(localStorage.getItem(SK))||{};}catch(e){allData={};}}
+
+function save(){
+  localStorage.setItem(SK,JSON.stringify(allData));
+  if(USE_SHEETS){clearTimeout(_saveTimer);_saveTimer=setTimeout(syncToSheets,800);}
+}
+
+async function syncToSheets(){
+  try{
+    await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',body:JSON.stringify({action:'saveAllDays',days:allData})});
+    showSyncStatus('✓ SYNCED');setTimeout(()=>showSyncStatus(''),2000);
+  }catch(e){showSyncStatus('✗ OFFLINE');setTimeout(()=>showSyncStatus(''),3000);}
+}
+
+async function loadFromSheets(){
+  if(!USE_SHEETS)return;
+  showSyncStatus('⟳ SYNC...');
+  try{
+    const r=await fetch(SCRIPT_URL+'?action=getAll');
+    const json=await r.json();
+    if(json.success&&json.data){Object.assign(allData,json.data);localStorage.setItem(SK,JSON.stringify(allData));}
+    showSyncStatus('✓ SYNCED');setTimeout(()=>showSyncStatus(''),2000);
+    buildCal();loadDay();buildWeekly();updateStreak();
+  }catch(e){showSyncStatus('✗ OFFLINE');setTimeout(()=>showSyncStatus(''),3000);}
+}
+
+function showSyncStatus(msg){
+  const el=document.getElementById('syncStatus');if(!el)return;
+  el.textContent=msg;
+  el.style.color=msg.startsWith('✓')?'#2d8a00':msg.startsWith('✗')?'#cc2200':'#bbbbbb';
+}
+
+function gd(key){if(!allData[key])allData[key]={tasks:{},intensity:{},duration:{},sleep:7,scroll:'none',customTasks:[]};return allData[key];}
+function getLevel(xp){let l=LEVELS[0];for(const v of LEVELS)if(xp>=v.min)l=v;return l.n;}
+function gd(key){if(!allData[key])allData[key]={tasks:{},intensity:{},duration:{},sleep:7,scroll:'none',customTasks:[]};return allData[key];}
+function getLevel(xp){let l=LEVELS[0];for(const v of LEVELS)if(xp>=v.min)l=v;return l.n;}
+
+// PAGE NAV — no scroll jump
+function showPage(tab,p){
+  const scrollY=window.scrollY;
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  tab.classList.add('active');
+  window.scrollTo({top:scrollY,behavior:'instant'});
+  if(p==='stats')buildStats();
+  if(p==='achievements')buildAchPage();
+}
+
+// GOGGINS CHECK
+function isGogginsDay(data){
+  const tasks=data.tasks||{},dur=data.duration||{};
+  const sportIds=['run','swim','bike','strength'];
+  const qual1h=sportIds.filter(id=>tasks[id]&&(dur[id]==='1h+'||dur[id]==='2h+'));
+  const qual2h=sportIds.filter(id=>tasks[id]&&dur[id]==='2h+');
+  const walkQual=tasks['walk']&&dur['walk']==='3h+';
+  if(qual1h.length>=2)return true;
+  if(qual2h.length>=1&&qual1h.length>=1)return true;
+  if(walkQual&&qual1h.length>=1)return true;
+  return false;
+}
+
+// STREAK
+function computeStreak(){
+  let streak=0;const d=new Date();
+  for(let i=0;i<365;i++){
+    const key=dk(d),data=allData[key];
+    const has=data&&Object.values(data.tasks||{}).some(Boolean);
+    if(has){streak++;}else if(i>0){break;}
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+
+function updateStreak(){
+  const s=computeStreak();
+  document.getElementById('streakCount').textContent=s;
+  const sub=document.getElementById('streakSub'),banner=document.getElementById('streakBanner');
+  const goggins=isGogginsDay(gd(dk(viewDate)));
+  banner.classList.toggle('goggins-day',goggins);
+  if(goggins)sub.textContent='💀 STAY HARD.';
+  else if(s===0)sub.textContent='ÎNCEPE AZI';
+  else if(s<7)sub.textContent='KEEP GOING';
+  else if(s<30)sub.textContent='STAY HARD';
+  else sub.textContent='UNSTOPPABLE';
+}
+
+// CALENDAR
+function buildCal(){
+  const y=calMonth.getFullYear(),m=calMonth.getMonth();
+  document.getElementById('calMonth').textContent=MN[m]+' '+y;
+  const c=document.getElementById('calDays');c.innerHTML='';
+  const days=new Date(y,m+1,0).getDate(),today=todayKey(),sel=dk(viewDate);
+  for(let d=1;d<=days;d++){
+    const date=new Date(y,m,d),key=dk(date),data=allData[key];
+    const el=document.createElement('div');el.className='cal-day';
+    if(key===today)el.classList.add('today-m');
+    if(key===sel)el.classList.add('selected');
+    if(data&&Object.values(data.tasks||{}).some(Boolean))el.classList.add('has-data');
+    if(data&&isGogginsDay(data))el.classList.add('goggins-cal');
+    el.innerHTML=`<div class="cal-day-n">${DN_SHORT[date.getDay()]}</div><div class="cal-day-d">${d}</div><div class="cal-dot"></div>`;
+    el.addEventListener('click',()=>selectDay(date));
+    el.addEventListener('touchend',e=>{e.preventDefault();selectDay(date);});
+    c.appendChild(el);
+  }
+  setTimeout(()=>{const s=c.querySelector('.selected,.today-m');if(s)s.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});},50);
+}
+
+function changeMonth(dir){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+dir,1);buildCal();}
+function selectDay(date){
+  viewDate=date;
+  calMonth=new Date(date.getFullYear(),date.getMonth(),1);
+  buildCal();loadDay();
+  // if on stats page, refresh stats
+  if(document.getElementById('page-stats').classList.contains('active'))buildStats();
+}
+
+// LEVELS MODAL
+function showLevelsModal(){
+  let totalAll=0;
+  Object.keys(allData).forEach(k=>{
+    const d=allData[k];
+    Object.keys(d.tasks||{}).forEach(id=>{
+      if(!d.tasks[id])return;
+      const intens=(d.intensity||{})[id]||1,el=document.querySelector(`.task[data-id="${id}"]`),xpB=el?parseInt(el.dataset.xp):10;
+      totalAll+=intens===2?Math.round(xpB*1.5):xpB;
+    });
+  });
+  const list=document.getElementById('levelsList');
+  list.innerHTML='';
+  const levelDefs=[
+    {min:0,next:200,n:'ROOKIE',icon:'🌱'},
+    {min:200,next:500,n:'CONSISTENT',icon:'📈'},
+    {min:500,next:1000,n:'FOCUSED',icon:'🎯'},
+    {min:1000,next:2000,n:'ELITE',icon:'⚡'},
+    {min:2000,next:null,n:'UNSTOPPABLE',icon:'💀'},
+  ];
+  const currentLevel=getLevel(totalAll);
+  const currentIdx=levelDefs.findIndex(l=>l.n===currentLevel);
+  const current=levelDefs[currentIdx];
+  const next=levelDefs[currentIdx+1];
+  // XP bar to next level
+  let barPct=100,barLabel='NIVEL MAXIM ATINS';
+  if(next){
+    barPct=Math.min(100,Math.round(((totalAll-current.min)/(next.min-current.min))*100));
+    barLabel=totalAll+' / '+next.min+' XP → '+next.n;
+  }
+  document.getElementById('levelsXpFill').style.width=barPct+'%';
+  document.getElementById('levelsXpLabel').textContent=barLabel;
+  levelDefs.forEach((l,i)=>{
+    const isCurrent=l.n===currentLevel;
+    const isUnlocked=totalAll>=l.min;
+    list.innerHTML+=`<div class="level-row ${isCurrent?'current':''}">
+      <div class="lr-icon">${isUnlocked?l.icon:'🔒'}</div>
+      <div class="lr-name" style="${!isUnlocked?'color:var(--muted)':''}">${l.n}</div>
+      <div class="lr-xp">${l.min}+ XP</div>
+      ${isCurrent?'<div class="lr-badge">ACUM</div>':''}
+    </div>`;
+  });
+  document.getElementById('levelsModal').classList.add('show');
+}
+
+function resetGeneralAchs(){
+  if(!confirm('Resetezi achievements generale? Vor fi recalculate corect la următoarea bifă.'))return;
+  GEN_ACHS.forEach(ach=>localStorage.setItem('ach_gen_'+ach.id,'-1'));
+  buildAchPage();
+  showToast('Achievements resetate. Vor apărea corect de acum.',false);
+}
+
+function closeLevelsModal(){
+  document.getElementById('levelsModal').classList.remove('show');
+}
+
+// LOAD DAY
+function loadDay(){
+  const key=dk(viewDate),data=gd(key),isToday=key===todayKey();
+  document.querySelector('#dayLbl span').innerHTML=`${DN_FULL[viewDate.getDay()]}, ${viewDate.getDate()} ${MN[viewDate.getMonth()]} ${viewDate.getFullYear()}${isToday?' — AZI':''}`;
+  document.querySelectorAll('.task[data-id]').forEach(el=>{
+    const id=el.dataset.id;if(!STATIC.includes(id))return;
+    const done=data.tasks[id]||false,intens=data.intensity[id]||1,dur=data.duration[id]||'';
+    el.classList.toggle('done',done);
+    el.querySelectorAll('.db').forEach(b=>{
+      b.classList.remove('active-n','active-g');
+      const bVal=b.getAttribute('onclick').match(/'([^']+)'/)?.[1]||'';
+      if(bVal===dur)b.classList.add(bVal==='2h+'||bVal==='3h+'?'active-g':'active-n');
+    });
+    el.querySelectorAll('.ib').forEach((b,i)=>{
+      b.classList.remove('active-n','active-g');
+      if((i+1)===intens)b.classList.add(intens===2?'active-g':'active-n');
+    });
+    const xpB=parseInt(el.dataset.xp),xp=intens===2?Math.round(xpB*1.5):xpB;
+    const xe=el.querySelector('.t-xp');if(xe)xe.textContent='+'+(done?xp:xpB)+' XP';
+  });
+  // reset daily achievements
+  ['goggins','triple','deepwork','noscroll','ironman','balanced'].forEach(id=>{
+    const el=document.getElementById('ach-'+id);if(el)el.classList.remove('unlocked');
+  });
+  const scroll=data.scroll||'none';
+  ['none','little','much','lost'].forEach(v=>document.getElementById('scroll-'+v).classList.toggle('active',scroll===v));
+  updateScrollInfo(scroll);
+  document.getElementById('sleepH').value=data.sleep||7;
+  updateSleepDisplay(data.sleep||7);
+  const ct=document.getElementById('customTasks');ct.innerHTML='';
+  (data.customTasks||[]).forEach(c=>renderCustom(c,data));
+  updateAll();checkAch();buildWeekly();updateStreak();
+}
+
+function renderCustom(c,data){
+  const cont=document.getElementById('customTasks');
+  const el=document.createElement('div');
+  const xp=c.xp||10;
+  el.className='task'+(data.tasks[c.id]?' done':'');
+  el.dataset.xp=xp;el.dataset.dim=c.dim;el.dataset.id=c.id;
+  const tier=xp>=50?'XL':xp>=30?'L':xp>=20?'M':'S';
+  el.innerHTML=`<div class="chk">✓</div><div class="t-info"><div class="t-name">${c.name}</div><div class="t-sub">${c.dim.toUpperCase()} · TIER ${tier}</div></div><div class="t-xp">+${xp} XP</div>`;
+  el.addEventListener('click',()=>toggleTask(el));
+  cont.appendChild(el);
+}
+
+// INTERACTIONS
+// Lightweight updates — no DOM rebuild, no scroll jump
+function updateCalDot(){
+  const key=dk(viewDate);
+  const hasData=allData[key]&&Object.values(allData[key].tasks||{}).some(Boolean);
+  const isGoggins=allData[key]&&isGogginsDay(allData[key]);
+  const calDays=document.querySelectorAll('#calDays .cal-day');
+  calDays.forEach(el=>{
+    // find the day matching viewDate
+    const dNum=parseInt(el.querySelector('.cal-day-d')?.textContent);
+    const dnShort=el.querySelector('.cal-day-n')?.textContent;
+    if(dNum===viewDate.getDate()){
+      el.classList.toggle('has-data',hasData);
+      el.classList.toggle('goggins-cal',isGoggins);
+    }
+  });
+  updateStreak();
+}
+
+function updateWeeklyCell(){
+  const key=dk(viewDate);
+  const data=allData[key];
+  const done=data?Object.values(data.tasks||{}).filter(Boolean).length:0;
+  const pct=Math.round((done/STATIC.length)*100);
+  const goggins=data&&isGogginsDay(data);
+  // find the cell in weekly grid matching viewDate
+  const today=new Date(),dow=today.getDay(),off=dow===0?-6:1-dow;
+  const mon=new Date(today);mon.setDate(today.getDate()+off);
+  for(let i=0;i<7;i++){
+    const d=new Date(mon);d.setDate(mon.getDate()+i);
+    if(dk(d)===key){
+      const cells=document.querySelectorAll('#weeklyGrid .wdc-s');
+      const cell=cells[i];
+      if(!cell)break;
+      cell.classList.toggle('has-data',done>0);
+      cell.classList.toggle('full',pct>=80);
+      cell.classList.toggle('goggins-w',goggins);
+      // update text (keep existing is-sel/is-today classes)
+      const bar=cell.querySelector('.wdc-bar');
+      if(bar)bar.remove();
+      cell.childNodes[0].textContent=done>0?pct+'%':'–';
+      break;
+    }
+  }
+}
+
+function toggleTask(el){
+  const key=dk(viewDate),data=gd(key),id=el.dataset.id;
+  const xpB=parseInt(el.dataset.xp),intens=data.intensity[id]||1,xp=intens===2?Math.round(xpB*1.5):xpB;
+  data.tasks[id]=!data.tasks[id];
+  el.classList.toggle('done',data.tasks[id]);
+  const xe=el.querySelector('.t-xp');if(xe)xe.textContent='+'+(data.tasks[id]?xp:xpB)+' XP';
+  save();updateAll();checkAch();updateCalDot();updateWeeklyCell();
+}
+
+function setDur(e,btn,dur){
+  e.stopPropagation();
+  const task=btn.closest('.task'),id=task.dataset.id;
+  const key=dk(viewDate),data=gd(key);
+  if(!data.duration)data.duration={};
+  data.duration[id]=(data.duration[id]===dur)?'':dur;
+  task.querySelectorAll('.db').forEach(b=>{
+    b.classList.remove('active-n','active-g');
+    const bVal=b.getAttribute('onclick').match(/'([^']+)'/)?.[1]||'';
+    if(bVal===data.duration[id])b.classList.add(bVal==='2h+'||bVal==='3h+'?'active-g':'active-n');
+  });
+  save();updateAll();checkAch();updateCalDot();updateWeeklyCell();updateStreak();
+}
+
+function setI(e,btn,level){
+  e.stopPropagation();
+  const task=btn.closest('.task'),id=task.dataset.id;
+  const key=dk(viewDate),data=gd(key),xpB=parseInt(task.dataset.xp);
+  data.intensity[id]=(data.intensity[id]===level)?1:level;
+  task.querySelectorAll('.ib').forEach((b,i)=>{
+    b.classList.remove('active-n','active-g');
+    if((i+1)===data.intensity[id])b.classList.add(data.intensity[id]===2?'active-g':'active-n');
+  });
+  const xp=data.intensity[id]===2?Math.round(xpB*1.5):xpB;
+  const xe=task.querySelector('.t-xp');if(xe)xe.textContent='+'+xp+' XP';
+  save();if(data.tasks[id]){updateAll();checkAch();}
+}
+
+function setScroll(val){
+  const key=dk(viewDate),data=gd(key);
+  data.scroll=data.scroll===val?'none':val;
+  ['none','little','much','lost'].forEach(v=>document.getElementById('scroll-'+v).classList.toggle('active',data.scroll===v));
+  updateScrollInfo(data.scroll);save();updateAll();
+}
+
+function updateScrollInfo(val){
+  const el=document.getElementById('scrollInfo'),d=SCROLL_DATA[val];
+  if(!d||val==='none'){el.textContent='';return;}
+  el.textContent=d.penalty+' XP — '+d.label+' ('+d.time+')';
+}
+
+function updateSleep(){
+  const h=parseInt(document.getElementById('sleepH').value)||7;
+  const key=dk(viewDate),data=gd(key);data.sleep=h;save();updateSleepDisplay(h);updateAll();
+}
+
+function updateSleepDisplay(h){
+  const el=document.getElementById('sleepSt');
+  if(h>=8){el.textContent='+10 XP BONUS';el.style.color='var(--green)';}
+  else if(h>=7){el.textContent='NORMAL';el.style.color='var(--dim)';}
+  else if(h>=6){el.textContent='SUB OPTIM';el.style.color='var(--gold)';}
+  else{el.textContent='-15 XP ZOMBIE';el.style.color='var(--corp)';}
+}
+
+function addCustom(){
+  const inp=document.getElementById('customIn');
+  const dim=document.getElementById('customDim').value;
+  const xp=parseInt(document.getElementById('customXpTier').value)||20;
+  const name=inp.value.trim();
+  if(!name)return;
+  const key=dk(viewDate),data=gd(key),id='c_'+Date.now();
+  if(!data.customTasks)data.customTasks=[];
+  data.customTasks.push({id,name,dim,xp});
+  renderCustom({id,name,dim,xp},data);
+  inp.value='';save();updateAll();
+  const tier=xp>=50?'XL':xp>=30?'L':xp>=20?'M':'S';
+  showToast('✓ '+name+' ['+tier+'] +'+xp+' XP',false);
+}
+
+// COMPUTE XP
+function computeXP(){
+  const key=dk(viewDate),data=gd(key);
+  let dimXP={corp:0,minte:0,create:0,sistem:0},total=0;
+  document.querySelectorAll('.task[data-id]').forEach(el=>{
+    const id=el.dataset.id;if(!data.tasks[id])return;
+    const xpB=parseInt(el.dataset.xp),intens=data.intensity[id]||1,xp=intens===2?Math.round(xpB*1.5):xpB;
+    const dim=el.dataset.dim;if(dimXP[dim]!==undefined)dimXP[dim]+=xp;total+=xp;
+  });
+  if(isGogginsDay(data)){dimXP.corp+=25;total+=25;}
+  const sleep=data.sleep||7;
+  if(sleep>=8){dimXP.minte+=10;total+=10;}else if(sleep<6){total=Math.max(0,total-15);}
+  const sp=SCROLL_DATA[data.scroll||'none'].penalty||0;
+  total=Math.max(0,total+sp);
+  return{dimXP,total};
+}
+
+function updateAll(){
+  const{dimXP,total}=computeXP();
+  const key=dk(viewDate),data=gd(key);
+  for(const dim of['corp','minte','create','sistem']){
+    const pct=Math.min(100,Math.round((dimXP[dim]/DIM_MAX[dim])*100));
+    document.getElementById(dim+'Bar').style.width=pct+'%';
+    document.getElementById(dim+'Pct').textContent=pct+'%';
+    document.getElementById('dbf-'+dim).style.width=pct+'%';
+    document.getElementById('db-'+dim).textContent=pct+'%';
+  }
+  let sport=0,video=0,minte=0,sistem=0,custom=0;
+  document.querySelectorAll('.task[data-id]').forEach(el=>{
+    const id=el.dataset.id;if(!data.tasks[id])return;
+    const xp=(data.intensity[id]||1)===2?Math.round(parseInt(el.dataset.xp)*1.5):parseInt(el.dataset.xp);
+    if(['run','swim','bike','strength','walk'].includes(id))sport+=xp;
+    else if(['edit','film','script','social'].includes(id))video+=xp;
+    else if(['read-relax','read-dev','noscroll'].includes(id))minte+=xp;
+    else if(['chores','freelance','review'].includes(id))sistem+=xp;
+    else custom+=xp;
+  });
+  document.getElementById('sportXP').textContent=sport;
+  document.getElementById('videoXP').textContent=video;
+  document.getElementById('minteXP').textContent=minte;
+  document.getElementById('sistemXP').textContent=sistem;
+  document.getElementById('customXP').textContent=custom;
+  let totalAll=0;
+  Object.keys(allData).forEach(k=>{
+    const d=allData[k];
+    Object.keys(d.tasks||{}).forEach(id=>{
+      if(!d.tasks[id])return;
+      const intens=(d.intensity||{})[id]||1,el=document.querySelector(`.task[data-id="${id}"]`),xpB=el?parseInt(el.dataset.xp):10;
+      totalAll+=intens===2?Math.round(xpB*1.5):xpB;
+    });
+  });
+  document.getElementById('totalXP').textContent=totalAll;
+  document.getElementById('levelName').textContent=getLevel(totalAll);
+  const allT=document.querySelectorAll('.task[data-id]').length,doneT=Object.values(data.tasks||{}).filter(Boolean).length;
+  const pct=allT>0?Math.round((doneT/allT)*100):0;
+  const circ=213;
+  document.getElementById('scoreRing').style.strokeDashoffset=circ-(pct/100)*circ;
+  document.getElementById('scoreCtr').textContent=pct+'%';
+  document.getElementById('todayXP').textContent=total+' XP';
+  drawPie(dimXP);
+}
+
+// PIE
+function drawPie(dimXP){
+  const canvas=document.getElementById('pieCanvas');if(!canvas)return;
+  const ctx=canvas.getContext('2d'),cx=80,cy=80,r=70;
+  ctx.clearRect(0,0,160,160);
+  const vals={corp:dimXP.corp,minte:dimXP.minte,create:dimXP.create,sistem:dimXP.sistem};
+  const total=Object.values(vals).reduce((a,b)=>a+b,0);
+  const dims=['corp','minte','create','sistem'],colors=['#cc2200','#005faa','#3d8800','#6633cc'];
+  if(total===0){
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='#ddd';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#eee';ctx.fill();
+    dims.forEach(d=>document.getElementById('pl-'+d).textContent='0%');return;
+  }
+  let sa=-Math.PI/2;
+  dims.forEach((dim,i)=>{
+    const val=vals[dim];if(val===0){document.getElementById('pl-'+dim).textContent='0%';return;}
+    const slice=(val/total)*Math.PI*2;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,sa,sa+slice);ctx.closePath();ctx.fillStyle=colors[i];ctx.fill();
+    sa+=slice;document.getElementById('pl-'+dim).textContent=Math.round((val/total)*100)+'%';
+  });
+  ctx.beginPath();ctx.arc(cx,cy,r*0.42,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+}
+
+function switchDimView(v){
+  dimView=v;
+  document.getElementById('dimBarsView').style.display=v==='bars'?'block':'none';
+  document.getElementById('dimPieView').style.display=v==='pie'?'flex':'none';
+  document.getElementById('swBars').classList.toggle('active',v==='bars');
+  document.getElementById('swPie').classList.toggle('active',v==='pie');
+  if(v==='pie'){const{dimXP}=computeXP();drawPie(dimXP);}
+}
+
+// WEEKLY
+function buildWeekly(){
+  const grid=document.getElementById('weeklyGrid');grid.innerHTML='';
+  const today=new Date(),dow=today.getDay(),off=dow===0?-6:1-dow;
+  const mon=new Date(today);mon.setDate(today.getDate()+off);
+  const names=['Lu','Ma','Mi','Jo','Vi','Sâ','Du'];
+  for(let i=0;i<7;i++){
+    const d=new Date(mon);d.setDate(mon.getDate()+i);
+    const k=dk(d),data=allData[k],done=data?Object.values(data.tasks||{}).filter(Boolean).length:0;
+    const pct=Math.round((done/STATIC.length)*100);
+    const isToday=k===todayKey(),isSel=k===dk(viewDate),goggins=data&&isGogginsDay(data);
+    let dXP={corp:0,minte:0,create:0,sistem:0};
+    if(data){
+      const tasks=data.tasks||{},intens=data.intensity||{};
+      const xpMap={run:20,swim:20,bike:20,strength:15,walk:5,edit:25,film:20,script:15,social:10,'read-relax':8,'read-dev':20,noscroll:20,chores:10,freelance:10,review:15};
+      const dimMap={run:'corp',swim:'corp',bike:'corp',strength:'corp',walk:'corp',edit:'create',film:'create',script:'create',social:'create','read-relax':'minte','read-dev':'minte',noscroll:'minte',chores:'sistem',freelance:'sistem',review:'sistem'};
+      Object.keys(tasks).forEach(id=>{if(!tasks[id])return;const xpB=xpMap[id]||10,xp=(intens[id]||1)===2?Math.round(xpB*1.5):xpB,dim=dimMap[id]||'sistem';dXP[dim]+=xp;});
+    }
+    const totalDXP=Object.values(dXP).reduce((a,b)=>a+b,0);
+    const col=document.createElement('div');col.className='wdc';
+    const nm=document.createElement('div');nm.className='wdc-n';nm.textContent=names[i];
+    const sc=document.createElement('div');sc.className='wdc-s';
+    if(done>0)sc.classList.add('has-data');
+    if(isToday)sc.classList.add('is-today');
+    if(pct>=80)sc.classList.add('full');
+    if(isSel)sc.classList.add('is-sel');
+    if(goggins)sc.classList.add('goggins-w');
+    sc.textContent=done>0?pct+'%':'–';
+    sc.addEventListener('click',()=>selectDay(d));
+    if(totalDXP>0&&pct<80){
+      const bar=document.createElement('div');bar.className='wdc-bar';
+      ['corp','minte','create','sistem'].forEach(dim=>{const seg=document.createElement('div');seg.className='wdc-bar-seg';seg.style.width=Math.round((dXP[dim]/totalDXP)*100)+'%';seg.style.background=DIM_COLORS[dim];bar.appendChild(seg);});
+      sc.appendChild(bar);
+    }
+    col.appendChild(nm);col.appendChild(sc);grid.appendChild(col);
+  }
+}
+
+// ACHIEVEMENTS — reset daily on every check, general only when viewing today
+function checkAch(){
+  const key=dk(viewDate),data=gd(key),done=data.tasks||{},intens=data.intensity||{};
+  const hasSport=done['run']||done['swim']||done['bike']||done['strength'];
+  const hasRead=done['read-relax']||done['read-dev'];
+  const dimXP=computeXP().dimXP;
+  const allOver50=Object.keys(DIM_MAX).every(d=>Math.round((dimXP[d]/DIM_MAX[d])*100)>=50);
+
+  // always reset all daily achievements first
+  ['goggins','triple','deepwork','noscroll','ironman','balanced'].forEach(id=>{
+    const wrap=document.getElementById('wrap-'+id);
+    if(wrap){wrap.classList.remove('unlocked','goggins-unlocked');}
+    // keep legacy ach- IDs for achievements page check
+    const el=document.getElementById('ach-'+id);
+    if(el){el.classList.remove('unlocked');}
+  });
+
+  // re-evaluate based on current state
+  if(isGogginsDay(data))unlockDailyAch('goggins','💀','GOGGINS DAY','2+ sporturi 1h+ în aceeași zi',true);
+  if(hasSport&&done['edit']&&hasRead)unlockDailyAch('triple','🔱','TRIPLE THREAT','Sport + Edit + Citit',false);
+  if(done['edit']&&intens['edit']===2)unlockDailyAch('deepwork','⚡','DEEP WORK','Edit 4h+',false);
+  if(done['noscroll'])unlockDailyAch('noscroll','🧠','NO SCROLL DAY','Zero social media',false);
+  if(hasSport&&done['edit']&&hasRead&&done['chores'])unlockDailyAch('ironman','🏆','IRON MAN','Toate categoriile bifate',false);
+  if(allOver50)unlockDailyAch('balanced','⚖️','BALANCED','Toate 4 dimensiuni peste 50%',false);
+
+  // general achievements only when viewing today
+  if(key===todayKey()) checkGeneralAchs();
+}
+
+let _appInitialized=false;
+
+const _shownDailyToasts=new Set();
+function unlockDailyAch(id,icon,name,desc,isGoggins){
+  const wrap=document.getElementById('wrap-'+id);
+  if(!wrap)return;
+  const wasUnlocked=wrap.classList.contains('unlocked')||wrap.classList.contains('goggins-unlocked');
+  const scrollY=window.scrollY;
+  document.documentElement.style.scrollBehavior='auto';
+  if(isGoggins){wrap.classList.add('goggins-unlocked');}
+  else{wrap.classList.add('unlocked');}
+  window.scrollTo(0,scrollY);
+  document.documentElement.style.scrollBehavior='';
+  const toastKey=dk(viewDate)+'-'+id;
+  if(!wasUnlocked&&!_shownDailyToasts.has(toastKey)&&_appInitialized){
+    _shownDailyToasts.add(toastKey);
+    if(isGoggins){
+      showAchPopupData({icon:'💀',name:'GOGGINS DAY',desc:'2+ sporturi 1h+ în aceeași zi'},1,'goggins');
+    } else {
+      showToast(icon+' '+name,false);
+    }
+  }
+}
+
+// GENERAL ACHIEVEMENTS
+function computeGenStats(){
+  const stats={};
+  STATIC.forEach(id=>stats[id]=0);
+  stats.video_days=0;stats.detox_streak=0;stats.streak=computeStreak();
+  stats.active_weeks=0;stats.comeback=0;stats.perfect_week=0;
+  const sortedKeys=Object.keys(allData).sort();
+  let prevHadActivity=false,gapDays=0,detoxRun=0;
+  sortedKeys.forEach(key=>{
+    const d=allData[key],tasks=d.tasks||{},hasActivity=Object.values(tasks).some(Boolean);
+    STATIC.forEach(id=>{if(tasks[id])stats[id]++;});
+    if(tasks['edit']||tasks['film']||tasks['script']||tasks['social'])stats.video_days++;
+    const scroll=d.scroll||'none';
+    if(scroll==='none'||scroll==='little'){detoxRun++;}else{detoxRun=0;}
+    if(detoxRun>=7)stats.detox_streak=detoxRun;
+    if(hasActivity&&!prevHadActivity&&gapDays>=7)stats.comeback++;
+    if(hasActivity){gapDays=0;}else{gapDays++;}
+    prevHadActivity=hasActivity;
+  });
+  const weeks={};
+  sortedKeys.forEach(key=>{
+    const d=allData[key];if(!Object.values(d.tasks||{}).some(Boolean))return;
+    const date=new Date(key),dow=date.getDay(),off=dow===0?-6:1-dow,mon=new Date(date);
+    mon.setDate(date.getDate()+off);
+    const wk=dk(mon);weeks[wk]=(weeks[wk]||0)+1;
+  });
+  const wkKeys=Object.keys(weeks).sort();
+  let consec=0,maxConsec=0;
+  for(let i=0;i<wkKeys.length;i++){if(weeks[wkKeys[i]]>=5){consec++;maxConsec=Math.max(maxConsec,consec);}else{consec=0;}}
+  stats.active_weeks=Math.floor(maxConsec/4);
+  Object.keys(weeks).forEach(wk=>{
+    const d=new Date(wk);let perfectDays=0;
+    for(let i=0;i<7;i++){const dd=new Date(d);dd.setDate(d.getDate()+i);const data=allData[dk(dd)];if(data&&Object.values(data.tasks||{}).filter(Boolean).length>=STATIC.length)perfectDays++;}
+    if(perfectDays>=5)stats.perfect_week++;
+  });
+  return stats;
+}
+
+function checkGeneralAchs(){
+  const stats=computeGenStats();
+  GEN_ACHS.forEach(ach=>{
+    const val=stats[ach.field]||0,times=Math.floor(val/ach.target);
+    const prevTimes=parseInt(localStorage.getItem('ach_gen_'+ach.id)||'-1');
+    // -1 means first ever load — sync silently without popup
+    if(prevTimes===-1){
+      localStorage.setItem('ach_gen_'+ach.id,times);
+      return;
+    }
+    if(times>prevTimes){
+      localStorage.setItem('ach_gen_'+ach.id,times);
+      const scrollY=window.scrollY;
+      setTimeout(()=>{
+        showAchPopupData(ach,times,'general');
+        window.scrollTo(0,scrollY);
+      },300);
+    }
+  });
+}
+
+function showAchPopupData(ach,times,type){
+  document.getElementById('achPopupIcon').textContent=ach.icon;
+  document.getElementById('achPopupName').textContent=ach.name;
+  document.getElementById('achPopupDesc').textContent=ach.desc;
+  document.getElementById('achPopupCount').textContent=times>1?times+'×':'';
+  document.getElementById('achPopupBadge').textContent=type==='goggins'?'💀 STAY HARD':'ACHIEVEMENT DEBLOCAT';
+  const popup=document.getElementById('achPopup');
+  popup.className='ach-popup '+(type==='goggins'?'goggins-popup':type==='daily'?'daily-popup':'');
+  popup.classList.add('show');
+  document.getElementById('achOverlay').classList.add('show');
+}
+
+function closeAchPopup(){
+  document.getElementById('achPopup').classList.remove('show');
+  document.getElementById('achOverlay').classList.remove('show');
+}
+
+// STATS
+function setPeriod(btn,p){
+  currentPeriod=p;
+  document.querySelectorAll('.ptab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  buildStats();
+}
+
+function getPeriodDates(p){
+  const now=new Date(),end=new Date(now),start=new Date(now);
+  if(p==='day'){start.setTime(viewDate.getTime());end.setTime(viewDate.getTime());}
+  else if(p==='week')start.setDate(now.getDate()-7);
+  else if(p==='month')start.setMonth(now.getMonth()-1);
+  else if(p==='3months')start.setMonth(now.getMonth()-3);
+  else if(p==='6months')start.setMonth(now.getMonth()-6);
+  else if(p==='year')start.setFullYear(now.getFullYear()-1);
+  return{start,end};
+}
+
+function buildStats(){
+  const isDayView=currentPeriod==='day';
+  const{start,end}=getPeriodDates(currentPeriod);
+  // for day view use viewDate key directly
+  const keys=isDayView
+    ? (allData[dk(viewDate)]?[dk(viewDate)]:[])
+    : Object.keys(allData).filter(k=>{const d=new Date(k);return d>=start&&d<=end;}).sort();
+
+  // update stats header sub
+  const statsP=document.querySelector('.stats-header p');
+  if(isDayView){
+    statsP.textContent=DN_FULL[viewDate.getDay()].toUpperCase()+', '+viewDate.getDate()+' '+MN[viewDate.getMonth()].toUpperCase()+' '+viewDate.getFullYear();
+  } else {
+    statsP.textContent='PERFORMANȚĂ ÎN TIMP';
+  }
+
+  const totalDays=isDayView?1:Math.round((end-start)/(1000*60*60*24));
+  let totalXP=0,activeDays=0,gogginsDays=0,sleepSum=0,sleepCount=0,cleanScrollDays=0;
+  let dimXP={corp:0,minte:0,create:0,sistem:0},taskCount={};STATIC.forEach(id=>taskCount[id]=0);
+
+  if(keys.length===0){
+    // no data
+    document.getElementById('st-xp').textContent='—';
+    document.getElementById('st-xp-sub').textContent='Nicio înregistrare';
+    document.getElementById('st-days').textContent='—';
+    document.getElementById('st-days-sub').textContent=isDayView?'Ziua nu are date':'—';
+    document.getElementById('st-streak').textContent='—';
+    document.getElementById('st-goggins').textContent='—';
+    document.getElementById('st-sleep').textContent='—';
+    document.getElementById('st-scroll').textContent='—';
+    document.getElementById('st-scroll-sub').textContent='—';
+    ['corp','minte','create','sistem'].forEach(dim=>{
+      document.getElementById('sdf-'+dim).style.width='0%';
+      document.getElementById('sdb-'+dim).textContent='0%';
+    });
+    document.getElementById('topTasks').innerHTML='<div style="font-family:Space Mono,monospace;font-size:11px;color:var(--muted);padding:12px 0">NO DATA REGISTERED</div>';
+    document.getElementById('bottomTasks').innerHTML='';
+    return;
+  }
+
+  keys.forEach(key=>{
+    const d=allData[key],tasks=d.tasks||{},intens=d.intensity||{};
+    if(Object.values(tasks).some(Boolean))activeDays++;
+    if(isGogginsDay(d))gogginsDays++;
+    if((d.scroll||'none')==='none')cleanScrollDays++;
+    if(d.sleep){sleepSum+=d.sleep;sleepCount++;}
+    STATIC.forEach(id=>{
+      if(!tasks[id])return;
+      const xpB={run:20,swim:20,bike:20,strength:15,walk:5,edit:25,film:20,script:15,social:10,'read-relax':8,'read-dev':20,noscroll:20,chores:10,freelance:10,review:15}[id]||10;
+      const xp=(intens[id]||1)===2?Math.round(xpB*1.5):xpB;
+      totalXP+=xp;taskCount[id]++;
+      const dimMap={run:'corp',swim:'corp',bike:'corp',strength:'corp',walk:'corp',edit:'create',film:'create',script:'create',social:'create','read-relax':'minte','read-dev':'minte',noscroll:'minte',chores:'sistem',freelance:'sistem',review:'sistem'};
+      dimXP[dimMap[id]]+=xp;
+    });
+  });
+  let maxStreak=0,curStreak=0;
+  keys.forEach(key=>{
+    const d=allData[key];
+    if(Object.values(d.tasks||{}).some(Boolean)){curStreak++;maxStreak=Math.max(maxStreak,curStreak);}else{curStreak=0;}
+  });
+  document.getElementById('st-xp').textContent=totalXP;
+  document.getElementById('st-xp-sub').textContent=keys.length+' zile cu date';
+  document.getElementById('st-days').textContent=activeDays;
+  document.getElementById('st-days-sub').textContent=totalDays+' zile total în perioadă';
+  document.getElementById('st-streak').textContent=isDayView?(gogginsDays?'💀':activeDays?'✓':'—'):maxStreak;
+  document.getElementById('st-goggins').textContent=gogginsDays;
+  document.getElementById('st-sleep').textContent=sleepCount>0?(sleepSum/sleepCount).toFixed(1):'—';
+  document.getElementById('st-scroll').textContent=cleanScrollDays;
+  document.getElementById('st-scroll-sub').textContent=activeDays>0?Math.round((cleanScrollDays/activeDays)*100)+'% din zile active':'—';
+  const totalDimXP=Object.values(dimXP).reduce((a,b)=>a+b,0)||1;
+  ['corp','minte','create','sistem'].forEach(dim=>{
+    const pct=Math.round((dimXP[dim]/totalDimXP)*100);
+    document.getElementById('sdf-'+dim).style.width=pct+'%';
+    document.getElementById('sdb-'+dim).textContent=pct+'%';
+  });
+  const sorted=STATIC.map(id=>({id,name:TASK_NAMES[id]||id,count:taskCount[id]})).sort((a,b)=>b.count-a.count);
+  const topEl=document.getElementById('topTasks'),botEl=document.getElementById('bottomTasks');
+  topEl.innerHTML='';botEl.innerHTML='';
+  sorted.filter(t=>t.count>0).slice(0,5).forEach(t=>{topEl.innerHTML+=`<div class="stats-list-item"><span class="item-name">${t.name}</span><span class="item-val">${t.count}x</span></div>`;});
+  if(!topEl.innerHTML)topEl.innerHTML='<div style="font-family:Space Mono,monospace;font-size:11px;color:var(--muted);padding:12px 0">NO DATA REGISTERED</div>';
+  sorted.filter(t=>t.count===0).slice(0,5).forEach(t=>{botEl.innerHTML+=`<div class="stats-list-item"><span class="item-name">${t.name}</span><span class="item-val">0x</span></div>`;});
+}
+
+// ACHIEVEMENTS PAGE
+function buildAchPage(){
+  const stats=computeGenStats();
+  const dailyAchs=[
+    {id:'goggins',icon:'💀',name:'GOGGINS DAY',desc:'2+ sporturi 1h+ în aceeași zi',goggins:true},
+    {id:'triple',icon:'🔱',name:'TRIPLE THREAT',desc:'Sport + Edit + Citit în aceeași zi'},
+    {id:'deepwork',icon:'⚡',name:'DEEP WORK',desc:'Edit 4h+ într-o zi'},
+    {id:'noscroll',icon:'🧠',name:'NO SCROLL DAY',desc:'Zero social media în ore de lucru'},
+    {id:'ironman',icon:'🏆',name:'IRON MAN',desc:'Toate categoriile bifate'},
+    {id:'balanced',icon:'⚖️',name:'BALANCED',desc:'Toate 4 dimensiuni peste 50%'},
+  ];
+  const dailyEl=document.getElementById('achPageDaily');dailyEl.innerHTML='';
+  let totalUnlocked=0,totalAchs=dailyAchs.length+GEN_ACHS.length;
+  dailyAchs.forEach(a=>{
+    const wrap=document.getElementById('wrap-'+a.id);
+    const unlocked=wrap&&(wrap.classList.contains('unlocked')||wrap.classList.contains('goggins-unlocked'));
+    if(unlocked)totalUnlocked++;
+    dailyEl.innerHTML+=`<div class="ach-full daily-ach ${a.goggins?'goggins-ach':''} ${unlocked?'unlocked':''}">
+      <div class="ach-full-icon">${a.icon}</div>
+      <div class="ach-full-info"><div class="ach-full-name">${a.name}</div><div class="ach-full-desc">${a.desc}</div></div>
+    </div>`;
+  });
+  const genEl=document.getElementById('achPageGeneral');genEl.innerHTML='';
+  GEN_ACHS.forEach(a=>{
+    const val=stats[a.field]||0,times=Math.floor(val/a.target),unlocked=times>=1;
+    if(unlocked)totalUnlocked++;
+    const pct=Math.min(100,Math.round((val/a.target)*100));
+    genEl.innerHTML+=`<div class="ach-full ${unlocked?'unlocked':''}">
+      <div class="ach-full-icon">${a.icon}</div>
+      <div class="ach-full-info">
+        <div class="ach-full-name">${a.name}</div>
+        <div class="ach-full-desc">${a.desc}</div>
+        <div class="ach-progress">${val} / ${a.target}${times>1?' ('+times+'×)':''}</div>
+        <div class="ach-progress-bar"><div class="ach-progress-fill" style="width:${pct}%"></div></div>
+      </div>
+      ${unlocked&&times>1?`<div class="ach-full-count">${times}×</div>`:''}
+    </div>`;
+  });
+  document.getElementById('achPageSub').textContent=totalUnlocked+' / '+totalAchs+' DEBLOCATE';
+}
+
+// IMPORT CSV
+function importCSV(input){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const lines=e.target.result.trim().split('\n');
+    if(lines.length<2){showToast('CSV invalid.',false);return;}
+    const headers=lines[0].split(',').map(h=>h.trim());
+    let imported=0,skipped=0;
+    for(let i=1;i<lines.length;i++){
+      const cols=lines[i].split(',');
+      if(cols.length<2)continue;
+      const key=cols[0].trim();
+      if(!key.match(/^\d{4}-\d{2}-\d{2}$/))continue;
+      if(allData[key]&&Object.values(allData[key].tasks||{}).some(Boolean)){skipped++;continue;}
+      const get=(name)=>{const idx=headers.indexOf(name);return idx>=0?(cols[idx]||'').trim():null;};
+      const tasks={};
+      const taskMap={'Alergare':'run','Inot':'swim','Ciclism':'bike','Forta':'strength','Mers':'walk','Edit':'edit','Filmare':'film','Script':'script','Social':'social','CitRelax':'read-relax','CitDev':'read-dev','NoScroll':'noscroll','Chores':'chores','Freelance':'freelance','Review':'review'};
+      Object.entries(taskMap).forEach(([col,id])=>{if(get(col)==='1')tasks[id]=true;});
+      allData[key]={tasks,intensity:{},duration:{},sleep:parseFloat(get('Somn'))||7,scroll:get('Scroll')||'none',customTasks:[]};
+      imported++;
+    }
+    save();buildCal();loadDay();buildWeekly();updateStreak();
+    showToast('✓ '+imported+' zile importate, '+skipped+' skipped',false);
+    input.value='';
+  };
+  reader.readAsText(file);
+}
+
+// EXPORT
+function exportCSV(){
+  const hdrs=['Data','Alergare','Inot','Ciclism','Forta','Mers','Edit','Filmare','Script','Social','CitRelax','CitDev','NoScroll','Chores','Freelance','Review','Scroll','Somn','XP'];
+  const rows=[hdrs.join(',')];
+  Object.keys(allData).sort().forEach(key=>{
+    const d=allData[key],t=d.tasks||{},intens=d.intensity||{};
+    const gx=(id,base)=>t[id]?((intens[id]||1)===2?Math.round(base*1.5):base):0;
+    const xp=gx('run',20)+gx('swim',20)+gx('bike',20)+gx('strength',15)+gx('walk',5)+gx('edit',25)+gx('film',20)+gx('script',15)+gx('social',10)+gx('read-relax',8)+gx('read-dev',20)+gx('noscroll',20)+gx('chores',10)+gx('freelance',10)+gx('review',15);
+    rows.push([key,t['run']?1:0,t['swim']?1:0,t['bike']?1:0,t['strength']?1:0,t['walk']?1:0,t['edit']?1:0,t['film']?1:0,t['script']?1:0,t['social']?1:0,t['read-relax']?1:0,t['read-dev']?1:0,t['noscroll']?1:0,t['chores']?1:0,t['freelance']?1:0,t['review']?1:0,d.scroll||'none',d.sleep||7,xp].join(','));
+  });
+  const b=new Blob([rows.join('\n')],{type:'text/csv'}),u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u;a.download='locked_in_'+todayKey()+'.csv';a.click();URL.revokeObjectURL(u);
+  showToast('CSV exportat!',false);
+}
+
+// TOAST
+function showToast(msg,isGoggins){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast'+(isGoggins?' goggins-toast':'');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),isGoggins?4000:3000);
+}
+
+function resetDay(){
+  const key=dk(viewDate);
+  const dayName=DN_FULL[viewDate.getDay()]+', '+viewDate.getDate()+' '+MN[viewDate.getMonth()];
+  if(!confirm('Resetezi toate datele pentru '+dayName+'?'))return;
+  delete allData[key];
+  save();loadDay();updateCalDot();updateWeeklyCell();updateStreak();
+  showToast('Ziua a fost resetată.',false);
+}
+
+// INIT
+load();
+GEN_ACHS.forEach(ach=>{
+  if(localStorage.getItem('ach_gen_'+ach.id)===null){
+    localStorage.setItem('ach_gen_'+ach.id,'-1');
+  }
+});
+buildCal();loadDay();
+setTimeout(()=>{_appInitialized=true;},100);
+// Load from Sheets after local data is shown (non-blocking)
+if(USE_SHEETS){setTimeout(()=>loadFromSheets(),500);}
+</script>
+</body>
+</html>
